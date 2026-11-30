@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقرير استخدام الكمبيوتر</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --surface-2: #f4f4f6;
+    --border: #e7e7ea;
+    --text: #101216;
+    --muted: #636873;
+    --accent: #3451d1;
+    --accent-soft: #e9edfc;
+    --bar: #3451d1;
+    --bar-track: #eceef2;
+    --radius: 10px;
+    --shadow: 0 1px 2px rgba(16, 18, 22, .04);
+    --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Tahoma, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0c0d10;
+      --surface: #131519;
+      --surface-2: #1a1d22;
+      --border: #25282f;
+      --text: #eceef2;
+      --muted: #8d929d;
+      --accent: #7b93ff;
+      --accent-soft: #1b2140;
+      --bar: #7b93ff;
+      --bar-track: #1d2026;
+      --shadow: none;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { width: 100%; max-width: 960px; margin-inline: auto; padding-inline: 20px; }
+
+  /* Top bar */
+  .topbar { border-bottom: 1px solid var(--border); background: var(--surface); }
+  .topbar .container { display: flex; align-items: center; justify-content: space-between; height: 56px; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; letter-spacing: -.005em; }
+  .brand-mark { width: 24px; height: 24px; border-radius: 6px; background: var(--accent); color: #fff; display: grid; place-items: center; }
+  .brand-mark svg { width: 14px; height: 14px; }
+
+  .seg { display: inline-flex; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+  .seg button {
+    font: inherit; font-size: 13px; font-weight: 500; color: var(--muted);
+    border: 0; background: transparent; padding: 5px 12px; border-radius: 6px; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+  .seg button:focus-visible, .skip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Header */
+  .page-head { padding: 40px 0 28px; }
+  .eyebrow { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  h1 { margin: 0; font-size: 28px; line-height: 1.25; font-weight: 650; letter-spacing: -.02em; }
+  .range { margin: 8px 0 0; color: var(--muted); }
+
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+  .kpi-label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  .kpi-label svg { width: 16px; height: 16px; flex: none; }
+  .kpi-value { margin-top: 10px; font-size: 26px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .kpi-value small { font-size: 13px; font-weight: 500; color: var(--muted); margin-inline-start: 4px; letter-spacing: 0; }
+  .kpi-sub { margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+
+  /* Panels */
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 20px; overflow: hidden; }
+  .panel-head { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .panel-head h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.005em; }
+  .panel-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .panel-body { padding: 8px 20px 16px; }
+
+  /* Chart rows */
+  .row { display: grid; grid-template-columns: 120px 1fr 64px; align-items: center; gap: 14px; padding: 9px 0; }
+  .row + .row { border-top: 1px solid var(--border); }
+  .row-label { font-size: 13.5px; }
+  .row-label span { display: block; color: var(--muted); font-size: 12px; }
+  .row-val { text-align: end; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13.5px; }
+  .row-val.zero { color: var(--muted); font-weight: 500; }
+  .track { height: 10px; border-radius: 5px; background: var(--bar-track); overflow: hidden; direction: ltr; }
+  .fill { height: 100%; border-radius: 5px; background: var(--bar); transform-origin: left; animation: grow .5s ease-out both; }
+  @keyframes grow { from { transform: scaleX(0); } }
+
+  /* 24h timeline */
+  .axis { display: grid; grid-template-columns: 120px 1fr 64px; gap: 14px; padding-top: 8px; }
+  .axis-scale { position: relative; height: 16px; direction: ltr; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .axis-scale span { position: absolute; transform: translateX(-50%); }
+  .axis-scale span:first-child { transform: none; }
+  .axis-scale span:last-child { transform: translateX(-100%); }
+  .strip { position: relative; height: 18px; border-radius: 4px; background: var(--bar-track); direction: ltr; overflow: hidden;
+    background-image: linear-gradient(to right, transparent calc(25% - .5px), var(--border) calc(25% - .5px), var(--border) calc(25% + .5px), transparent calc(25% + .5px), transparent calc(50% - .5px), var(--border) calc(50% - .5px), var(--border) calc(50% + .5px), transparent calc(50% + .5px), transparent calc(75% - .5px), var(--border) calc(75% - .5px), var(--border) calc(75% + .5px), transparent calc(75% + .5px)); }
+  .block { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; background: var(--bar); min-width: 3px; }
+
+  /* Sessions list */
+  .s-head, .s-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr .7fr 1fr; gap: 12px; align-items: center; padding: 11px 20px; }
+  .s-head { color: var(--muted); font-size: 12px; font-weight: 500; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .s-row { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .s-row + .s-row { border-top: 1px solid var(--border); }
+  .s-row:hover { background: var(--surface-2); }
+  .s-day { font-weight: 500; }
+  .num { font-weight: 600; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #2f9e6e; }
+  .badge.warn::before { background: #d9822b; }
+  .s-foot { display: flex; justify-content: space-between; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--surface-2); font-size: 13.5px; }
+  .s-foot strong { font-variant-numeric: tabular-nums; }
+
+  .note { color: var(--muted); font-size: 12.5px; padding: 4px 0 40px; }
+  .empty { padding: 28px 20px; color: var(--muted); text-align: center; }
+
+  /* Tablet */
+  @media (max-width: 820px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+  }
+  /* Mobile */
+  @media (max-width: 600px) {
+    .container { padding-inline: 16px; }
+    .page-head { padding: 28px 0 20px; }
+    h1 { font-size: 23px; }
+    .kpi { padding: 14px; }
+    .kpi-value { font-size: 22px; }
+    .panel-head, .panel-body { padding-inline: 16px; }
+    .row, .axis { grid-template-columns: 84px 1fr 48px; gap: 10px; }
+    .row-label { font-size: 12.5px; }
+    .s-head { display: none; }
+    .s-row { grid-template-columns: 1fr auto; grid-template-areas: "day hours" "time status"; row-gap: 4px; padding: 12px 16px; }
+    .s-row > :nth-child(1) { grid-area: day; }
+    .s-row > :nth-child(2), .s-row > :nth-child(3) { display: none; }
+    .s-row .s-time { grid-area: time; display: block; color: var(--muted); font-size: 13px; }
+    .s-row > :nth-child(4) { grid-area: hours; text-align: end; }
+    .s-row > :nth-child(5) { grid-area: status; text-align: end; justify-self: end; }
+    .s-foot { padding: 12px 16px; }
+  }
+  @media (min-width: 601px) { .s-time { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .fill { animation: none; } }
+  @media print { .topbar .seg { display: none; } body { background: #fff; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="container">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+      </span>
+      <span data-i18n="brand"></span>
+    </div>
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" data-lang="ar" aria-pressed="true">العربية</button>
+      <button type="button" data-lang="en" aria-pressed="false">English</button>
+    </div>
+  </div>
+</header>
+
+<main class="container" id="main">
+  <section class="page-head">
+    <p class="eyebrow" data-i18n="eyebrow"></p>
+    <h1 data-i18n="title"></h1>
+    <p class="range" id="range"></p>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Summary"></section>
+
+  <section class="panel" aria-labelledby="h-hours">
+    <div class="panel-head">
+      <h2 id="h-hours" data-i18n="hoursPerDay"></h2>
+      <p data-i18n="hoursPerDaySub"></p>
+    </div>
+    <div class="panel-body" id="bars"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-timeline">
+    <div class="panel-head">
+      <h2 id="h-timeline" data-i18n="timeline"></h2>
+      <p data-i18n="timelineSub"></p>
+    </div>
+    <div class="panel-body" id="timeline"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-sessions">
+    <div class="panel-head">
+      <h2 id="h-sessions" data-i18n="sessions"></h2>
+      <p data-i18n="sessionsSub"></p>
+    </div>
+    <div id="sessions"></div>
+  </section>
+
+  <p class="note" data-i18n="note"></p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Data (edit here) ---------- */
+  var REPORT_TIME = "2026-11-30T17:54:00";
+  var SESSIONS = [
+    ["2026-11-24T00:52", "2026-11-24T12:56"],
+    ["2026-11-24T13:38", "2026-11-24T16:12"],
+    ["2026-11-25T03:45", "2026-11-25T07:29"],
+    ["2026-11-25T09:47", "2026-11-25T19:26"],
+    ["2026-11-26T02:54", "2026-11-26T06:53"],
+    ["2026-11-26T08:05", "2026-11-26T14:31"],
+    ["2026-11-26T19:36", "2026-11-26T22:55"],
+    ["2026-11-27T03:10", "2026-11-27T05:58"],
+    ["2026-11-27T05:58", "2026-11-27T07:47"],
+    ["2026-11-27T12:48", "2026-11-27T13:07"],
+    ["2026-11-27T20:01", "2026-11-27T20:48"],
+    ["2026-11-28T12:54", "2026-11-28T17:34"],
+    ["2026-11-28T17:34", "2026-11-28T20:15"],
+    ["2026-11-29T05:57", "2026-11-29T15:30"],
+    ["2026-11-29T16:09", "2026-11-29T19:27"],
+    ["2026-11-30T06:26", "2026-11-30T17:54"]
+  ];
+  var DAYS_BACK = 7;
+
+  /* ---------- Translations ---------- */
+  var I18N = {
+    ar: {
+      brand: "مراقب الاستخدام", eyebrow: "تقرير أسبوعي", title: "تقرير استخدام الكمبيوتر",
+      pageTitle: "تقرير استخدام الكمبيوتر",
+      totalHours: "إجمالي ساعات التشغيل", activeDays: "أيام الاستخدام", avgPerDay: "متوسط اليوم النشط", longestDay: "أطول يوم",
+      of: "من", hUnit: "س", sessionsCount: "جلسة تشغيل",
+      hoursPerDay: "ساعات التشغيل اليومية", hoursPerDaySub: "إجمالي الساعات التي كان فيها الجهاز شغالًا في كل يوم.",
+      timeline: "توزيع التشغيل خلال اليوم", timelineSub: "الأجزاء الملونة توضح الفترات التي كان فيها الجهاز شغالًا (من 00:00 إلى 24:00).",
+      sessions: "مرات التشغيل والإغلاق", sessionsSub: "كل مرة تم فيها تشغيل الجهاز وإغلاقه.",
+      colDay: "اليوم", colOn: "وقت التشغيل", colOff: "وقت الإغلاق", colHours: "الساعات", colStatus: "الحالة",
+      normal: "إغلاق عادي", unexpected: "إغلاق غير متوقع", total: "الإجمالي",
+      note: "ملاحظة: وقت السكون (Sleep) أو السبات (Hibernate) قد يُحسب كوقت تشغيل.",
+      reportTime: "وقت إنشاء التقرير", noData: "لا توجد بيانات"
+    },
+    en: {
+      brand: "Usage Monitor", eyebrow: "Weekly report", title: "PC Usage Report",
+      pageTitle: "PC Usage Report",
+      totalHours: "Total uptime", activeDays: "Active days", avgPerDay: "Average per active day", longestDay: "Longest day",
+      of: "of", hUnit: "h", sessionsCount: "sessions",
+      hoursPerDay: "Daily uptime", hoursPerDaySub: "Total hours the computer was on, per day.",
+      timeline: "Daily timeline", timelineSub: "Filled segments show when the computer was on (00:00 to 24:00).",
+      sessions: "Power-on and shutdown log", sessionsSub: "Every time the computer was turned on and off.",
+      colDay: "Day", colOn: "Turned on", colOff: "Turned off", colHours: "Hours", colStatus: "Status",
+      normal: "Normal shutdown", unexpected: "Unexpected shutdown", total: "Total",
+      note: "Note: sleep and hibernate time may be counted as uptime.",
+      reportTime: "Report generated", noData: "No data"
+    }
+  };
+  var LOCALES = { ar: "ar-EG-u-nu-latn", en: "en-GB" };
+
+  /* ---------- Helpers ---------- */
+  var lang = "ar";
+  try { var saved = localStorage.getItem("pc-report-lang"); if (saved === "ar" || saved === "en") lang = saved; } catch (e) {}
+
+  var sessions = SESSIONS.map(function (s) { return { start: new Date(s[0]), end: new Date(s[1]), status: s[2] || "normal" }; });
+  var reportTime = new Date(REPORT_TIME);
+
+  function t(k) { return I18N[lang][k]; }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function hhmm(d) { return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function num(n) { return n.toFixed(2); }
+  function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function fmt(d, opts) { return new Intl.DateTimeFormat(LOCALES[lang], opts).format(d); }
+  function dayKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+  /* Days list + per-day segments */
+  var days = [];
+  var last = startOfDay(reportTime);
+  for (var i = DAYS_BACK; i >= 0; i--) {
+    var d = new Date(last); d.setDate(d.getDate() - i);
+    days.push({ date: d, key: dayKey(d), hours: 0, segs: [] });
+  }
+  var dayIndex = {};
+  days.forEach(function (d, i) { dayIndex[d.key] = i; });
+
+  sessions.forEach(function (s) {
+    var cur = s.start;
+    while (cur < s.end) {
+      var next = new Date(startOfDay(cur)); next.setDate(next.getDate() + 1);
+      var seg = next < s.end ? next : s.end;
+      var idx = dayIndex[dayKey(cur)];
+      if (idx != null) {
+        var startMin = cur.getHours() * 60 + cur.getMinutes();
+        var mins = (seg - cur) / 60000;
+        days[idx].hours += mins / 60;
+        days[idx].segs.push({ startMin: startMin, mins: mins });
+      }
+      cur = seg;
+    }
+  });
+
+  var total = days.reduce(function (a, d) { return a + d.hours; }, 0);
+  var active = days.filter(function (d) { return d.hours > 0; });
+  var longest = active.reduce(function (a, d) { return !a || d.hours > a.hours ? d : a; }, null);
+  var maxH = Math.max.apply(null, days.map(function (d) { return d.hours; })) || 1;
+
+  var icons = {
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>',
+    avg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg>',
+    up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>'
+  };
+
+  /* ---------- Render ---------- */
+  function dayLabel(d) {
+    return '<div class="row-label">' + fmt(d.date, { weekday: "long" }) + '<span>' + fmt(d.date, { day: "numeric", month: "short" }) + '</span></div>';
+  }
+
+  function render() {
+    var root = document.documentElement;
+    root.lang = lang; root.dir = lang === "ar" ? "rtl" : "ltr";
+    document.title = t("pageTitle");
+    try { localStorage.setItem("pc-report-lang", lang); } catch (e) {}
+
+    document.querySelectorAll("[data-i18n]").forEach(function (n) { n.textContent = t(n.getAttribute("data-i18n")); });
+    document.querySelectorAll("[data-lang]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-lang") === lang ? "true" : "false"); });
+
+    var first = days[0].date, lastD = days[days.length - 1].date;
+    document.getElementById("range").textContent =
+      fmt(first, { day: "numeric", month: "long" }) + " – " + fmt(lastD, { day: "numeric", month: "long", year: "numeric" }) +
+      "  ·  " + t("reportTime") + ": " + hhmm(reportTime);
+
+    /* KPIs */
+    var k = document.getElementById("kpis"); k.innerHTML = "";
+    var avg = active.length ? total / active.length : 0;
+    var cards = [
+      { i: icons.clock, l: t("totalHours"), v: num(total), u: t("hUnit"), s: sessions.length + " " + t("sessionsCount") },
+      { i: icons.cal, l: t("activeDays"), v: active.length, u: t("of") + " " + days.length, s: "" },
+      { i: icons.avg, l: t("avgPerDay"), v: num(avg), u: t("hUnit"), s: "" },
+      { i: icons.up, l: t("longestDay"), v: longest ? num(longest.hours) : "0", u: t("hUnit"), s: longest ? fmt(longest.date, { weekday: "long", day: "numeric", month: "short" }) : "" }
+    ];
+    cards.forEach(function (c) {
+      var n = el("div", "kpi");
+      n.innerHTML = '<div class="kpi-label">' + c.i + '<span>' + c.l + '</span></div>' +
+        '<div class="kpi-value">' + c.v + '<small>' + c.u + '</small></div>' +
+        '<div class="kpi-sub">' + (c.s || "&nbsp;") + '</div>';
+      k.appendChild(n);
+    });
+
+    /* Bars */
+    var bars = document.getElementById("bars"); bars.innerHTML = "";
+    days.forEach(function (d) {
+      var r = el("div", "row");
+      r.innerHTML = dayLabel(d) +
+        '<div class="track" role="img" aria-label="' + num(d.hours) + ' ' + t("hUnit") + '"><div class="fill" style="width:' + (d.hours / maxH * 100) + '%"></div></div>' +
+        '<div class="row-val' + (d.hours === 0 ? " zero" : "") + '">' + num(d.hours) + '</div>';
+      bars.appendChild(r);
+    });
+
+    /* Timeline */
+    var tl = document.getElementById("timeline"); tl.innerHTML = "";
+    var axis = el("div", "axis");
+    axis.innerHTML = "<div></div>";
+    var scale = el("div", "axis-scale");
+    [0, 6, 12, 18, 24].forEach(function (h) {
+      var s = el("span", null, pad(h) + ":00"); s.style.left = (h / 24 * 100) + "%"; scale.appendChild(s);
+    });
+    axis.appendChild(scale); axis.appendChild(el("div"));
+    tl.appendChild(axis);
+    days.forEach(function (d) {
+      var r = el("div", "row");
+      var strip = el("div", "strip");
+      d.segs.forEach(function (s) {
+        var b = el("div", "block");
+        b.style.left = (s.startMin / 1440 * 100) + "%";
+        b.style.width = (s.mins / 1440 * 100) + "%";
+        var st = pad(Math.floor(s.startMin / 60)) + ":" + pad(s.startMin % 60);
+        var en = s.startMin + Math.round(s.mins);
+        b.title = st + " → " + pad(Math.floor(en / 60) % 24) + ":" + pad(en % 60);
+        strip.appendChild(b);
+      });
+      r.innerHTML = dayLabel(d);
+      r.appendChild(strip);
+      r.appendChild(el("div", "row-val" + (d.hours === 0 ? " zero" : ""), num(d.hours)));
+      tl.appendChild(r);
+    });
+
+    /* Sessions */
+    var sx = document.getElementById("sessions"); sx.innerHTML = "";
+    if (!sessions.length) { sx.appendChild(el("div", "empty", t("noData"))); return; }
+    var head = el("div", "s-head");
+    ["colDay", "colOn", "colOff", "colHours", "colStatus"].forEach(function (c) { head.appendChild(el("div", null, t(c))); });
+    sx.appendChild(head);
+    sessions.forEach(function (s) {
+      var r = el("div", "s-row");
+      var warn = s.status === "unexpected";
+      r.innerHTML =
+        '<div class="s-day">' + fmt(s.start, { weekday: "long", day: "numeric", month: "short" }) + '</div>' +
+        '<div>' + hhmm(s.start) + '</div>' +
+        '<div>' + hhmm(s.end) + '</div>' +
+        '<div class="num">' + num((s.end - s.start) / 3600000) + '</div>' +
+        '<div><span class="badge' + (warn ? " warn" : "") + '">' + t(warn ? "unexpected" : "normal") + '</span></div>' +
+        '<div class="s-time" dir="ltr">' + hhmm(s.start) + ' → ' + hhmm(s.end) + '</div>';
+      /* keep the compact time line in the DOM order the mobile grid expects */
+      sx.appendChild(r);
+    });
+    var foot = el("div", "s-foot");
+    foot.innerHTML = '<span>' + t("total") + '</span><strong>' + num(total) + ' ' + t("hUnit") + '</strong>';
+    sx.appendChild(foot);
+  }
+
+  document.querySelectorAll("[data-lang]").forEach(function (b) {
+    b.addEventListener("click", function () { lang = b.getAttribute("data-lang"); render(); });
+  });
+  render();
+})();
+</script>
+</body>
+</html>
