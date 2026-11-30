@@ -1,4 +1,4 @@
-# install-task.ps1 - شغّله مرة واحدة بس (PowerShell عادي، مش لازم Admin)
+﻿# install-task.ps1 - شغّله مرة واحدة بس (PowerShell عادي، مش لازم Admin)
 $script = Join-Path $PSScriptRoot 'update-report.ps1'
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' `
           -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`"" -WorkingDirectory $PSScriptRoot

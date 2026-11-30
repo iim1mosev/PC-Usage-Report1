@@ -1,4 +1,4 @@
-# update-report.ps1 - يقرأ سجل ويندوز، يحدّث index.html، ويرفعه على GitHub
+﻿# update-report.ps1 - يقرأ سجل ويندوز، يحدّث index.html، ويرفعه على GitHub
 $ErrorActionPreference = 'Stop'
 $repo  = $PSScriptRoot
 $html  = Join-Path $repo 'index.html'
