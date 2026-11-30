@@ -72,6 +72,12 @@
   h1 { margin: 0; font-size: 28px; line-height: 1.25; font-weight: 650; letter-spacing: -.02em; }
   .range { margin: 8px 0 0; color: var(--muted); }
 
+  /* Live status */
+  .live { display: inline-flex; align-items: center; gap: 8px; margin: 14px 0 0; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 13.5px; font-weight: 500; }
+  .live i { width: 9px; height: 9px; border-radius: 50%; background: #1f9d55; box-shadow: 0 0 0 3px rgba(31,157,85,.18); }
+  .live.off i { background: #c0392b; box-shadow: 0 0 0 3px rgba(192,57,43,.18); }
+  .live small { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+
   /* KPIs */
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
   .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
@@ -176,6 +182,7 @@
     <p class="eyebrow" data-i18n="eyebrow"></p>
     <h1 data-i18n="title"></h1>
     <p class="range" id="range"></p>
+    <div class="live" id="live" hidden></div>
   </section>
 
   <section class="kpis" id="kpis" aria-label="Summary"></section>
@@ -232,6 +239,7 @@
     ["2026-11-30T06:26", "2026-11-30T17:54"]
   ];
   var DAYS_BACK = 7;
+  var HEARTBEAT_MIN = 30; /* must match the scheduled-task interval */
 
   /* ---------- Translations ---------- */
   var I18N = {
@@ -246,7 +254,8 @@
       colDay: "اليوم", colOn: "وقت التشغيل", colOff: "وقت الإغلاق", colHours: "الساعات", colStatus: "الحالة",
       normal: "إغلاق عادي", unexpected: "إغلاق غير متوقع", total: "الإجمالي",
       note: "ملاحظة: وقت السكون (Sleep) أو السبات (Hibernate) قد يُحسب كوقت تشغيل.",
-      reportTime: "وقت إنشاء التقرير", noData: "لا توجد بيانات"
+      reportTime: "وقت إنشاء التقرير", noData: "لا توجد بيانات",
+      liveOn: "الجهاز شغال الآن", liveOff: "الجهاز مطفي", since: "بقاله", lastSeen: "آخر ظهور", ago: "منذ", hrs: "س", mins: "د"
     },
     en: {
       brand: "Usage Monitor", eyebrow: "Weekly report", title: "PC Usage Report",
@@ -259,7 +268,8 @@
       colDay: "Day", colOn: "Turned on", colOff: "Turned off", colHours: "Hours", colStatus: "Status",
       normal: "Normal shutdown", unexpected: "Unexpected shutdown", total: "Total",
       note: "Note: sleep and hibernate time may be counted as uptime.",
-      reportTime: "Report generated", noData: "No data"
+      reportTime: "Report generated", noData: "No data",
+      liveOn: "Computer is on", liveOff: "Computer is off", since: "up for", lastSeen: "last seen", ago: "ago", hrs: "h", mins: "m"
     }
   };
   var LOCALES = { ar: "ar-EG-u-nu-latn", en: "en-GB" };
@@ -328,6 +338,7 @@
     root.lang = lang; root.dir = lang === "ar" ? "rtl" : "ltr";
     document.title = t("pageTitle");
     try { localStorage.setItem("pc-report-lang", lang); } catch (e) {}
+    if (typeof renderLive === "function") renderLive();
 
     document.querySelectorAll("[data-i18n]").forEach(function (n) { n.textContent = t(n.getAttribute("data-i18n")); });
     document.querySelectorAll("[data-lang]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-lang") === lang ? "true" : "false"); });
@@ -416,10 +427,24 @@
     sx.appendChild(foot);
   }
 
+  function dur(ms) { var m = Math.max(0, Math.round(ms / 60000)); return Math.floor(m / 60) + " " + t("hrs") + " " + (m % 60) + " " + t("mins"); }
+  function renderLive() {
+    var box = document.getElementById("live");
+    if (!sessions.length) { box.hidden = true; return; }
+    var lastS = sessions[sessions.length - 1], now = new Date();
+    var on = now - reportTime <= (HEARTBEAT_MIN * 2 + 5) * 60000;
+    box.hidden = false; box.className = "live" + (on ? "" : " off");
+    box.innerHTML = "<i></i><span>" + t(on ? "liveOn" : "liveOff") + "</span><small>" +
+      (on ? t("since") + " " + dur(now - lastS.start) : t("lastSeen") + " " + hhmm(lastS.end) + " · " + t("ago") + " " + dur(now - lastS.end)) + "</small>";
+  }
+
   document.querySelectorAll("[data-lang]").forEach(function (b) {
     b.addEventListener("click", function () { lang = b.getAttribute("data-lang"); render(); });
   });
   render();
+  renderLive();
+  setInterval(renderLive, 30000);
+  setInterval(function () { location.reload(); }, 5 * 60000);
 })();
 </script>
 </body>
